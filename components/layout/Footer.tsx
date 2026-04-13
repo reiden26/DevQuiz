@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Code2, Github, Twitter, Heart } from 'lucide-react';
+import { Code2, Github, Twitter } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -101,9 +101,8 @@ export function Footer() {
         </div>
 
         <div className="mt-8 border-t border-zinc-200 pt-8 dark:border-zinc-800">
-          <p className="flex items-center justify-center gap-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Hecho con <Heart className="h-4 w-4 fill-danger-500 text-danger-500" /> para
-            developers
+          <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+            MIT License
           </p>
         </div>
       </div>
