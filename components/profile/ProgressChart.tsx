@@ -10,26 +10,30 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { ScoreRecord } from '@/types';
+import { QuizSessionData } from '@/types';
 import { formatDate } from '@/lib/utils';
 
 interface ProgressChartProps {
-  scores: ScoreRecord[];
+  scores?: QuizSessionData[] | null;
 }
 
 export function ProgressChart({ scores }: ProgressChartProps) {
+  // Ensure scores is an array
+  const safeScores = Array.isArray(scores) ? scores : [];
+
   const data = useMemo(() => {
-    return [...scores]
-      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    return [...safeScores]
+      .filter((s) => s.created_at) // Only include sessions with created_at
+      .sort((a, b) => new Date(a.created_at!).getTime() - new Date(b.created_at!).getTime())
       .map((score, index) => ({
         quiz: `#${index + 1}`,
         score: score.score,
         accuracy: score.accuracy,
-        date: formatDate(score.created_at),
+        date: formatDate(score.created_at!),
       }));
-  }, [scores]);
+  }, [safeScores]);
 
-  if (scores.length < 2) {
+  if (safeScores.length < 2) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl border border-zinc-200 dark:border-zinc-800">
         <p className="text-zinc-500 dark:text-zinc-400">Juega más quizzes para ver tu progreso</p>

@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/auth-helpers-nextjs';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { Database } from './types';
 
@@ -15,14 +15,14 @@ export function createClient(cookieStore: ReturnType<typeof cookies>) {
           try {
             cookieStore.set({ name, value, ...options });
           } catch (error) {
-            // Handle error
+            // El middleware debe manejar las cookies de sesión
           }
         },
         remove(name: string, options: CookieOptions) {
           try {
             cookieStore.set({ name, value: '', ...options });
           } catch (error) {
-            // Handle error
+            // El middleware debe manejar las cookies de sesión
           }
         },
       },

@@ -9,17 +9,20 @@ import {
   Radar,
   ResponsiveContainer,
 } from 'recharts';
-import { ScoreRecord } from '@/types';
+import { QuizSessionData } from '@/types';
 
 interface CategoryRadarProps {
-  scores: ScoreRecord[];
+  scores?: QuizSessionData[] | null;
 }
 
 export function CategoryRadar({ scores }: CategoryRadarProps) {
+  // Ensure scores is an array
+  const safeScores = Array.isArray(scores) ? scores : [];
+
   const data = useMemo(() => {
     const categoryStats: Record<string, { total: number; count: number }> = {};
 
-    scores.forEach((score) => {
+    safeScores.forEach((score) => {
       if (!categoryStats[score.category]) {
         categoryStats[score.category] = { total: 0, count: 0 };
       }
@@ -32,7 +35,7 @@ export function CategoryRadar({ scores }: CategoryRadarProps) {
       accuracy: Math.round(stat.total / stat.count),
       fullMark: 100,
     }));
-  }, [scores]);
+  }, [safeScores]);
 
   if (data.length < 3) {
     return (

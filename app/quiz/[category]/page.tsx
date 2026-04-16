@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useQuiz } from '@/hooks/useQuiz';
+import { useAuth } from '@/hooks/useAuth';
 import { QuizCard } from '@/components/quiz/QuizCard';
 import { AnswerOption } from '@/components/quiz/AnswerOption';
 import { Timer } from '@/components/quiz/Timer';
@@ -13,10 +14,10 @@ import { ProgressBar } from '@/components/quiz/ProgressBar';
 import { StreakBadge } from '@/components/quiz/StreakBadge';
 import { QuizComplete } from '@/components/quiz/QuizComplete';
 import { Category, Difficulty } from '@/types';
-import { CATEGORIES } from '@/lib/constants';
-import { useSaveScore } from '@/hooks/useSupabase';
-import { useSupabaseAuth } from '@/hooks/useSupabase';
+import { CATEGORIES, DIFFICULTIES } from '@/lib/constants';
 import { useQuizStore } from '@/store/quizStore';
+import { getQuestionsForQuiz } from '@/lib/questions';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
 const validCategories: Category[] = [
   'javascript',
@@ -27,16 +28,30 @@ const validCategories: Category[] = [
   'algorithms',
 ];
 
-export default function QuizPage() {
+const DIFFICULTY_LABELS: Record<Difficulty | 'mixed', string> = {
+  beginner: 'Principiante',
+  easy: 'Fácil',
+  medium: 'Intermedio',
+  hard: 'Difícil',
+  expert: 'Experto',
+  mixed: 'Mezclado',
+};
+
+function QuizContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const category = params.category as string;
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const difficulty = (searchParams.get('difficulty') as Difficulty | 'mixed') || 'medium';
+  const count = parseInt(searchParams.get('count') || '10', 10);
+
+  // IMPORTANTE: Todos los hooks deben ir al inicio, antes de cualquier return condicional
   const [hasStarted, setHasStarted] = useState(false);
-  const { user } = useSupabaseAuth();
-  const { saveScore, isSaving } = useSaveScore();
+  const [isInitialized, setIsInitialized] = useState(false);
   const quizState = useQuizStore();
 
+  // useQuiz hook - DEBE llamarse aquí, no después de los returns condicionales
   const {
     question,
     options,
@@ -53,51 +68,47 @@ export default function QuizPage() {
     resetQuiz,
   } = useQuiz();
 
+  // Redirect to auth if not authenticated
   useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.push('/auth');
+    }
+  }, [authLoading, isAuthenticated, router]);
+
+  // Initialize quiz
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
     if (!validCategories.includes(category as Category)) {
       router.push('/');
       return;
     }
 
-    if (!hasStarted) {
-      startQuiz(category as Category, difficulty);
+    if (!hasStarted && !isInitialized) {
+      // Get questions based on difficulty and count
+      const questions = getQuestionsForQuiz(category as Category, difficulty, count);
+
+      if (questions.length === 0) {
+        // Fallback to all questions if filtered set is empty
+        const allQuestions = getQuestionsForQuiz(category as Category, 'mixed', count);
+        quizState.startQuiz(allQuestions, category as Category, difficulty);
+      } else {
+        quizState.startQuiz(questions, category as Category, difficulty);
+      }
+
       setHasStarted(true);
+      setIsInitialized(true);
     }
-  }, [category, difficulty, hasStarted, router, startQuiz]);
+  }, [category, difficulty, count, hasStarted, isInitialized, router, quizState, isAuthenticated]);
 
-  useEffect(() => {
-    if (quizState.isFinished && hasStarted) {
-      const saveQuizResults = async () => {
-        try {
-          const categoryInfo = CATEGORIES.find((c) => c.id === category);
-          await saveScore({
-            user_id: user?.id,
-            username: user?.user_metadata?.name || user?.email || 'Anónimo',
-            avatar_url: user?.user_metadata?.avatar_url,
-            category,
-            difficulty: quizState.difficulty || 'mixed',
-            score: quizState.score,
-            max_score: quizState.questions.length * 300,
-            accuracy: Math.round(
-              (quizState.answers.filter((a) => a.isCorrect).length /
-                quizState.answers.length) *
-                100
-            ),
-            correct_answers: quizState.answers.filter((a) => a.isCorrect).length,
-            total_questions: quizState.questions.length,
-            time_taken: quizState.startTime
-              ? Math.floor((Date.now() - quizState.startTime) / 1000)
-              : 0,
-            streak_max: quizState.maxStreak,
-          });
-        } catch (error) {
-          console.error('Error saving score:', error);
-        }
-      };
-
-      saveQuizResults();
-    }
-  }, [quizState.isFinished, hasStarted, category, user, saveScore, quizState]);
+  // Show loading while checking auth
+  if (authLoading || !isAuthenticated) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   if (!validCategories.includes(category as Category)) {
     return null;
@@ -105,17 +116,29 @@ export default function QuizPage() {
 
   const categoryInfo = CATEGORIES.find((c) => c.id === category);
 
+  const handleRestart = () => {
+    resetQuiz();
+    setHasStarted(false);
+    setIsInitialized(false);
+    const questions = getQuestionsForQuiz(category as Category, difficulty, count);
+    if (questions.length === 0) {
+      const allQuestions = getQuestionsForQuiz(category as Category, 'mixed', count);
+      quizState.startQuiz(allQuestions, category as Category, difficulty);
+    } else {
+      quizState.startQuiz(questions, category as Category, difficulty);
+    }
+    setHasStarted(true);
+    setIsInitialized(true);
+  };
+
   if (quizState.isFinished) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
         <QuizComplete
           score={score}
-          onRestart={() => {
-            resetQuiz();
-            setHasStarted(false);
-            startQuiz(category as Category, difficulty);
-            setHasStarted(true);
-          }}
+          onRestart={handleRestart}
+          category={category}
+          difficulty={difficulty}
         />
       </div>
     );
@@ -142,9 +165,22 @@ export default function QuizPage() {
             Volver
           </Link>
 
-          <span className="text-sm font-medium text-zinc-900 dark:text-white">
-            {categoryInfo?.name}
-          </span>
+          <div className="flex items-center gap-3">
+            {/* Difficulty badge */}
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${
+              difficulty === 'beginner' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+              difficulty === 'easy' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+              difficulty === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+              difficulty === 'hard' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300' :
+              difficulty === 'expert' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
+              'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+            }`}>
+              {DIFFICULTY_LABELS[difficulty]}
+            </span>
+            <span className="text-sm font-medium text-zinc-900 dark:text-white">
+              {categoryInfo?.name}
+            </span>
+          </div>
         </div>
 
         <ProgressBar
@@ -182,5 +218,17 @@ export default function QuizPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function QuizPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent" />
+      </div>
+    }>
+      <QuizContent />
+    </Suspense>
   );
 }

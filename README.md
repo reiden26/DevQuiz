@@ -1,32 +1,31 @@
 # DevQuiz
 
-Plataforma interactiva de quizzes técnicos para developers. JavaScript, Python, SQL, Git, Docker y Algoritmos.
+Plataforma interactiva de quizzes técnicos para developers.
 
-## Demo
+## Descripcion
 
-[devquiz.vercel.app](https://devquiz.vercel.app)
+DevQuiz es una aplicacion web para poner a prueba tus habilidades de programacion a traves de quizzes interactivos. Incluye seguimiento de progreso, multiples niveles de dificultad y estadisticas detalladas.
 
-## Características
+## Caracteristicas
 
-- 100+ preguntas técnicas en 6 categorías
-- Sistema de puntuación con multiplicadores por velocidad y rachas
-- Ranking global
-- Modo oscuro
-- Animaciones fluidas con Framer Motion
-- Estadísticas detalladas con gráficas
-- Autenticación GitHub
+- Seis categorias: JavaScript, Python, SQL, Git, Docker y Algoritmos
+- Cinco niveles de dificultad: Principiante, Facil, Intermedio, Dificil, Experto
+- Sistema de autenticacion con Supabase Auth
+- Seguimiento de progreso con estadisticas personales
+- 210 preguntas: 35 preguntas por categoria
+- Sistema de puntuacion con multiplicadores por velocidad y rachas
 
-## Tecnologías
+## Tecnologias
 
-- Next.js 14 (App Router)
+- Next.js 14
+- React
 - TypeScript
 - Tailwind CSS
-- Framer Motion
+- Supabase
 - Zustand
-- Supabase (PostgreSQL + Auth)
-- Recharts
+- Framer Motion
 
-## Instalación
+## Instalacion
 
 ```bash
 git clone https://github.com/reiden26/DevQuiz.git
@@ -36,69 +35,36 @@ npm install
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000)
+## Configuracion
 
-## Configuración
-
-### Supabase
-
-1. Crear proyecto en [supabase.com](https://supabase.com)
-2. Ejecutar `supabase/migrations/001_initial.sql` en SQL Editor
-3. Configurar GitHub OAuth en Authentication > Providers
-4. Copiar URL y anon key a `.env.local`
-
-### Variables de entorno
+Editar `.env.local` con tus credenciales de Supabase:
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SUPABASE_URL=tu-url-de-supabase
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-## Deploy
+Ejecutar las migraciones SQL ubicadas en `supabase/migrations/` en el SQL Editor de Supabase.
 
-```bash
-npx vercel --prod
-```
-
-## Estructura
+## Estructura del proyecto
 
 ```
-app/                 # Next.js App Router
-├── quiz/[category]/ # Quiz dinámico
-├── results/         # Resultados
-├── leaderboard/     # Ranking
-└── profile/         # Estadísticas
-
+app/                 # Rutas de Next.js
 components/          # Componentes React
-├── quiz/           # Quiz interactivo
-├── results/        # Pantalla de resultados
-├── leaderboard/    # Tabla de ranking
-└── profile/        # Gráficas y stats
-
-lib/
-├── questions/      # Banco de preguntas
-├── supabase/       # Clientes Supabase
-└── scoring.ts      # Lógica de puntuación
-
-store/              # Estado global (Zustand)
-hooks/              # Custom hooks
-types/              # TypeScript types
+hooks/               # Custom hooks
+lib/                 # Utilidades y configuraciones
+store/               # Estado global con Zustand
+supabase/            # Migraciones SQL
+types/               # Definiciones de TypeScript
 ```
 
-## Sistema de puntuación
+## Scripts disponibles
 
-| Factor | Valor |
-|--------|-------|
-| Base fácil | 100 pts |
-| Base medio | 200 pts |
-| Base difícil | 300 pts |
-| Velocidad <50% tiempo | ×1.5 |
-| Velocidad <25% tiempo | ×2.0 |
-| Racha 3+ | ×1.2 |
-| Racha 5+ | ×1.5 |
-| Racha 10+ | ×2.0 |
-| Completar quiz | +500 pts |
+- `npm run dev` - Servidor de desarrollo
+- `npm run build` - Compilar para produccion
+- `npm run start` - Servidor de produccion
+- `npm run lint` - Ejecutar ESLint
 
 ## Licencia
 

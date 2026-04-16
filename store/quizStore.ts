@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { Question, QuizAnswer, Category, Difficulty } from '@/types';
-import { shuffleArray } from '@/lib/utils';
 
 interface QuizState {
   currentQuestionIndex: number;
@@ -50,10 +49,9 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   totalTime: 0,
 
   startQuiz: (questions, category, difficulty) => {
-    const shuffledQuestions = shuffleArray(questions).slice(0, 10); // 10 questions per quiz
     set({
       ...initialState,
-      questions: shuffledQuestions,
+      questions,
       category,
       difficulty,
       startTime: Date.now(),
@@ -80,6 +78,19 @@ export const useQuizStore = create<QuizState>((set, get) => ({
     const nextIndex = state.currentQuestionIndex + 1;
 
     if (nextIndex >= state.questions.length) {
+      // Save results before finishing
+      const finalState = { ...state, isFinished: true };
+      localStorage.setItem('quizResults', JSON.stringify({
+        answers: finalState.answers,
+        score: finalState.score,
+        questions: finalState.questions,
+        isFinished: true,
+        maxStreak: finalState.maxStreak,
+        startTime: finalState.startTime,
+        category: finalState.category,
+        difficulty: finalState.difficulty,
+        savedAt: Date.now(),
+      }));
       set({ isFinished: true });
     } else {
       set({ currentQuestionIndex: nextIndex });
@@ -87,6 +98,19 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   },
 
   finishQuiz: () => {
+    const state = get();
+    // Save results before finishing
+    localStorage.setItem('quizResults', JSON.stringify({
+      answers: state.answers,
+      score: state.score,
+      questions: state.questions,
+      isFinished: true,
+      maxStreak: state.maxStreak,
+      startTime: state.startTime,
+      category: state.category,
+      difficulty: state.difficulty,
+      savedAt: Date.now(),
+    }));
     set({ isFinished: true });
   },
 

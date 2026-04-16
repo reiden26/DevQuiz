@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { User } from '@supabase/supabase-js';
 
+/**
+ * @deprecated Use useAuth from '@/hooks/useAuth' instead
+ * Este hook se mantiene por compatibilidad. Para nueva funcionalidad,
+ * usar useAuth que integra con Zustand authStore.
+ */
 export function useSupabaseAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +35,7 @@ export function useSupabaseAuth() {
       provider: 'github',
       options: {
         redirectTo: typeof window !== 'undefined'
-          ? `${window.location.origin}/`
+          ? `${window.location.origin}/auth/callback`
           : undefined,
       },
     });

@@ -3,14 +3,21 @@
 import { motion } from 'framer-motion';
 import { Trophy, RotateCcw, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface QuizCompleteProps {
   score: number;
   onRestart: () => void;
+  category?: string;
+  difficulty?: string;
 }
 
-export function QuizComplete({ score, onRestart }: QuizCompleteProps) {
+export function QuizComplete({ score, onRestart, category, difficulty }: QuizCompleteProps) {
+  const router = useRouter();
+
+  const handleViewResults = () => {
+    router.push('/results');
+  };
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
@@ -79,12 +86,10 @@ export function QuizComplete({ score, onRestart }: QuizCompleteProps) {
             Jugar de nuevo
           </Button>
 
-          <Link href="/results">
-            <Button>
-              <BarChart3 className="mr-2 h-4 w-4" />
-              Ver resultados
-            </Button>
-          </Link>
+          <Button onClick={handleViewResults}>
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Ver resultados
+          </Button>
         </div>
       </div>
     </motion.div>

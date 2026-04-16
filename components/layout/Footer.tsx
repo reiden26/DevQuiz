@@ -65,14 +65,6 @@ export function Footer() {
                   Ranking
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/profile"
-                  className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
-                >
-                  Perfil
-                </Link>
-              </li>
             </ul>
           </div>
 
